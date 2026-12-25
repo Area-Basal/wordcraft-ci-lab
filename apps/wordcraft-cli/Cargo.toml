@@ -13,6 +13,11 @@ path = "src/lib.rs"
 name = "wordcraft-cli"
 path = "src/main.rs"
 
+# Files of other crates and documents that the tests read, so that CI's test selection runs them when
+# one changes (craft-common-actions, actions/select-platforms).
+[package.metadata.craft]
+reads = ["crates/validate/corpus/calibration"]
+
 [lints]
 workspace = true
 

@@ -5,6 +5,11 @@ edition.workspace = true
 license.workspace = true
 description = "WordCraft egui front end (Word-style ribbon UI); swappable: nothing below depends on it"
 
+# Files of other crates and documents that the tests read, so that CI's test selection runs them when
+# one changes (craft-common-actions, actions/select-platforms).
+[package.metadata.craft]
+reads = ["crates/engine/src/cmd", "docs/control-protocol.md"]
+
 [lints]
 workspace = true
 

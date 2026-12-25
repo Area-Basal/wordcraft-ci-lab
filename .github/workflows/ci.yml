@@ -44,4 +44,8 @@ jobs:
       # Test binaries without debug info, as in printing.yml: a smaller entry and faster links.
       # Panics keep their file:line; backtraces lose function names.
       dev-strip: true
+      # A pull request runs the tests of the crates its changes reach: those that own a changed file or
+      # declare a read of it (`[package.metadata.craft] reads`), and every crate that depends on them.
+      # The `select legs` log lists the others. main, the nightly run and the `full-ci` label run all.
+      select-tests: true
       cold-build: ${{ github.event_name == 'schedule' }}

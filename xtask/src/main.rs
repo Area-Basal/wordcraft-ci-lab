@@ -220,9 +220,41 @@ fn nextest_available() -> bool {
 const I18N_AUDIT: &str = "i18n::audit::untranslated_interface_text";
 const I18N_AUDIT_FILTER: &str = "package(wordcraft-ui-egui) & test(=i18n::audit::untranslated_interface_text)";
 
-/// Every test. One run for all of them keeps every core busy during the audit, which takes minutes.
+/// Which tests the gate asks for. On a pull request its `select legs` job names the crates the change
+/// reaches (`select-tests` in ci.yml); on main, with the `full-ci` label and locally every test runs.
+#[derive(Debug, PartialEq)]
+enum Selection {
+    All,
+    None,
+    Some(String),
+}
+
+/// `GATE_TESTS` (`all`, `some`, `none`) and `GATE_TEST_FILTER` (a nextest filterset) as a selection.
+/// Anything unexpected runs every test.
+fn selection(tests: Option<&str>, filter: Option<&str>) -> Selection {
+    match (tests, filter.map(str::trim)) {
+        (Some("none"), _) => Selection::None,
+        (Some("some"), Some(f)) if !f.is_empty() => Selection::Some(f.to_string()),
+        _ => Selection::All,
+    }
+}
+
+/// The tests the gate selected, or every test. One run for all of them keeps every core busy during
+/// the audit, which takes minutes. The build is always the whole workspace's: Cargo resolves features
+/// over the packages a command names, so building only some would compile the crates below them again.
 fn cmd_test() -> Result<(), String> {
-    test_run(&["--profile", "ci"], &["--skip", I18N_AUDIT])?;
+    let env = |name| std::env::var(name).ok();
+    let selected = selection(env("GATE_TESTS").as_deref(), env("GATE_TEST_FILTER").as_deref());
+    let mut nextest = vec!["--profile", "ci"];
+    match &selected {
+        Selection::All => {}
+        Selection::None => {
+            eprintln!("The change reaches no crate: no test to run.");
+            return Ok(());
+        }
+        Selection::Some(filter) => nextest.extend(["-E", filter]),
+    }
+    test_run(&nextest, &["--skip", I18N_AUDIT])?;
     if nextest_available() { Ok(()) } else { cmd_i18n_report() }
 }
 
@@ -596,6 +628,15 @@ Tests that use a corpus skip cleanly when it is absent.
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unclear_selection_runs_every_test() {
+        assert_eq!(selection(Some("some"), Some("package(=xtask)")), Selection::Some("package(=xtask)".into()));
+        assert_eq!(selection(Some("none"), Some("none()")), Selection::None);
+        for (tests, filter) in [(None, None), (Some("all"), Some("all()")), (Some("some"), Some(" ")), (Some("some"), None), (Some("x"), Some("y"))] {
+            assert_eq!(selection(tests, filter), Selection::All, "{tests:?} {filter:?}");
+        }
+    }
 
     #[test]
     fn step_times_make_a_table() {
