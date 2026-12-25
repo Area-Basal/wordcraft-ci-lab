@@ -13101,3 +13101,4 @@ mod round8_fallback_contributor_tests {
         }
     }
 }
+// lab: validate 8
