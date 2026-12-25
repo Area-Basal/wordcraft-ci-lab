@@ -671,3 +671,4 @@ mod tests {
         assert!(fit_to_paper(1.0, 1.0, f32::MAX, f32::MAX).k.is_finite());
     }
 }
+// lab: geom 8
