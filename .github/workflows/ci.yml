@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "18 1 * * *"
+    - cron: "14,34,54 2 * * *"
   pull_request:
   workflow_dispatch:
 
@@ -44,14 +44,14 @@ jobs:
       # Test binaries without debug info, as in printing.yml: a smaller entry and faster links.
       # Panics keep their file:line; backtraces lose function names.
       dev-strip: true
-      cold-build: ${{ github.event_name == 'schedule' }}
+      cold-build: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
 
   # A failed nightly build saves nothing, so pull requests go on with the entry it was meant to check.
   # This opens an issue, comments on it while the build keeps failing, and closes it when it passes.
   nightly-issue:
     name: nightly build issue
     needs: gate
-    if: ${{ always() && github.event_name == 'schedule' }}
+    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
