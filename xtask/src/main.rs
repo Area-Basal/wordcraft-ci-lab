@@ -229,7 +229,9 @@ fn cmd_test() -> Result<(), String> {
 /// Fails when no test matches `I18N_AUDIT_FILTER`. The `ci` profile's override for the audit matches nothing
 /// after a rename, without a word from nextest, and the missing-translation report would be gone.
 fn check_audit_ran() -> Result<(), String> {
-    let out = cargo().args(["nextest", "list"]).args(TEST_TARGETS).args(["-E", I18N_AUDIT_FILTER]).stderr(Stdio::inherit()).output();
+    // CI turns colours on, whose codes would split the name in the output.
+    let list = ["nextest", "list", "--color", "never", "--message-format", "oneline", "-E", I18N_AUDIT_FILTER];
+    let out = cargo().args(list).args(TEST_TARGETS).stderr(Stdio::inherit()).output();
     let out = out.map_err(|e| format!("cargo nextest list: {e}"))?;
     if out.status.success() && String::from_utf8_lossy(&out.stdout).contains(I18N_AUDIT) {
         return Ok(());
