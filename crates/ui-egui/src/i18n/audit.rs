@@ -420,7 +420,7 @@ fn runtime_data_is_exempt_and_wording_is_not() {
 /// xtask i18n-report` runs it alone. It is safe beside other tests: input is synthetic and timed by `TIME`, Read Aloud never
 /// starts a speech thread, and process-wide names other tests change are gathered every frame.
 #[test]
-fn untranslated_interface_text() {
+fn untranslated_interface_words() {
     let ctx = crate::test_harness::context();
     super::embedded_host(&ctx);
     let mut app = pseudo_app(&ctx);
