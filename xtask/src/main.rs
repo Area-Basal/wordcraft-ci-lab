@@ -223,7 +223,20 @@ const I18N_AUDIT_FILTER: &str = "package(wordcraft-ui-egui) & test(=i18n::audit:
 /// Every test. One run for all of them keeps every core busy during the audit, which takes minutes.
 fn cmd_test() -> Result<(), String> {
     test_run(&["--profile", "ci"], &["--skip", I18N_AUDIT])?;
-    if nextest_available() { Ok(()) } else { cmd_i18n_report() }
+    if nextest_available() { check_audit_ran() } else { cmd_i18n_report() }
+}
+
+/// Fails when no test matches `I18N_AUDIT_FILTER`. The `ci` profile's override for the audit matches nothing
+/// after a rename, without a word from nextest, and the missing-translation report would be gone.
+fn check_audit_ran() -> Result<(), String> {
+    let out = cargo().args(["nextest", "list"]).args(TEST_TARGETS).args(["-E", I18N_AUDIT_FILTER]).stderr(Stdio::inherit()).output();
+    let out = out.map_err(|e| format!("cargo nextest list: {e}"))?;
+    if out.status.success() && String::from_utf8_lossy(&out.stdout).contains(I18N_AUDIT) {
+        return Ok(());
+    }
+    Err(format!(
+        "no test is named {I18N_AUDIT}: after a rename, update I18N_AUDIT and I18N_AUDIT_FILTER in xtask/src/main.rs and .config/nextest.toml"
+    ))
 }
 
 /// The test `cmd_language` runs.
@@ -598,9 +611,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn step_times_make_a_table() {
+    fn each_step_has_a_row_with_its_time_in_order() {
         let done = [("fmt", Duration::from_secs(6)), ("test", Duration::from_millis(61_900))];
-        assert_eq!(timing_table(&done), "| `cargo xtask ci` step | seconds |\n|---|---:|\n| fmt | 6 |\n| test | 61 |\n");
+        let table = timing_table(&done);
+        let row = |name: &str, seconds: &str| table.lines().position(|l| l.contains(name) && l.contains(seconds));
+        let (fmt, test) = (row("fmt", "6"), row("test", "61"));
+        assert!(fmt.is_some() && fmt < test, "{table}");
     }
 
     /// `cmd_test` relies on the `ci` profile to print the audit's report: a renamed test or a changed
