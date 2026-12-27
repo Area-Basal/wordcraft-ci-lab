@@ -33,7 +33,7 @@ jobs:
       contents: read
       actions: write
     # Tracks @main so suite-wide CI fixes reach every app without a PR in each repository.
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: Area-Basal/wordcraft-ci-lab/.github/workflows/gate.yml@cca-mac
     with:
       os: '["macos-latest"]'
       cache-save-on-dispatch: true
