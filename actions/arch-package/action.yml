@@ -1,0 +1,41 @@
+name: "Arch Linux package"
+description: "Builds an Arch Linux package (.pkg.tar.zst) from a Craft app's release tarball using makepkg"
+
+inputs:
+  tarball:
+    description: "Path to the release tarball (<app>-<version>-linux-<arch>.tar.gz)"
+    required: true
+  arch:
+    description: "Target architecture (x86_64 or aarch64)"
+    required: false
+    default: "x86_64"
+  output-dir:
+    description: "Directory the .pkg.tar.zst is written to"
+    required: false
+    default: "dist/release"
+  license:
+    description: "SPDX license expression for the package"
+    required: false
+    default: "MIT OR Apache-2.0"
+  extra-depends:
+    description: "Additional Arch runtime dependencies, separated by spaces or newlines"
+    required: false
+    default: ""
+  pkgrel:
+    description: "Package release number"
+    required: false
+    default: "1"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Build the Arch package with makepkg
+      shell: bash
+      env:
+        TARBALL: ${{ inputs.tarball }}
+        TARGET_ARCH: ${{ inputs.arch }}
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+        ARCH_LICENSE: ${{ inputs.license }}
+        ARCH_EXTRA_DEPENDS: ${{ inputs.extra-depends }}
+        PKGREL: ${{ inputs.pkgrel }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"

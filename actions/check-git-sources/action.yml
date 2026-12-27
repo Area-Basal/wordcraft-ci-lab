@@ -1,0 +1,34 @@
+name: Check git sources
+description: >-
+  Fail unless Cargo.lock exists and is up to date, no Cargo config replaces, patches or overrides a
+  source, and every git dependency comes from the allowed prefix (github.com/storytold by default)
+
+inputs:
+  working-directory:
+    description: "The Cargo workspace root, relative to the checkout; one outside it fails"
+    required: false
+    default: "."
+  allowed-prefix:
+    description: "The Cargo.lock source prefix every git dependency must have"
+    required: false
+    default: "git+https://github.com/storytold/"
+  metadata-seconds:
+    description: "How long `cargo metadata --locked` may take, its git and registry fetches included"
+    required: false
+    default: "300"
+
+runs:
+  using: composite
+  steps:
+    - name: Git dependencies come from storytold
+      shell: bash
+      env:
+        CHECK_PATH: ${{ github.action_path }}/check_git_sources.py
+        WORKSPACE_DIR: ${{ inputs.working-directory }}
+        ALLOWED_PREFIX: ${{ inputs.allowed-prefix }}
+        METADATA_SECONDS: ${{ inputs.metadata-seconds }}
+      run: |
+        # Ends a stalled fetch of a git dependency, as actions/gate-run explains.
+        export HTTP_TIMEOUT="${HTTP_TIMEOUT:-60}"
+        export CARGO_NET_GIT_FETCH_WITH_CLI="${CARGO_NET_GIT_FETCH_WITH_CLI:-false}"
+        python3 "$CHECK_PATH" --directory "$WORKSPACE_DIR" --allowed-prefix "$ALLOWED_PREFIX" --metadata-seconds "$METADATA_SECONDS"
