@@ -1,0 +1,56 @@
+name: Lab MailCraft
+
+on:
+  push:
+    branches: [lab/mailcraft]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_NET_RETRY: 10
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        rep: [1, 2]
+        run:
+          - { os: ubuntu-24.04, part: all, arms: "plain", strip: false }
+          - { os: ubuntu-24.04, part: all, arms: "plain,opt0", strip: true }
+          - { os: ubuntu-24.04, part: core, arms: "plain,opt0", strip: true }
+          - { os: ubuntu-24.04, part: ui, arms: "plain,opt0", strip: true }
+          - { os: ubuntu-24.04, part: rest, arms: "plain", strip: true }
+          - { os: ubuntu-24.04, part: rest-no-keylock, arms: "plain", strip: true }
+          - { os: ubuntu-24.04, part: keylock, arms: "plain", strip: true }
+          - { os: windows-latest, part: core, arms: "opt0", strip: true }
+          - { os: windows-latest, part: ui, arms: "opt0", strip: true }
+          - { os: windows-latest, part: rest, arms: "opt0", strip: false }
+          - { os: windows-latest, part: rest, arms: "opt0", strip: true }
+    name: ${{ matrix.run.os }} ${{ matrix.run.part }} ${{ matrix.run.strip && 'strip' || 'debug' }} ${{ matrix.rep }}
+    runs-on: ${{ matrix.run.os }}
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: 1.98.1
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: cargo-nextest@0.9.150
+      - if: runner.os == 'Linux'
+        run: .github/scripts/apt-mirrors.sh && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev && sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - if: matrix.run.strip
+        shell: bash
+        run: printf 'CARGO_PROFILE_TEST_DEBUG=0\nCARGO_PROFILE_DEV_DEBUG=0\nCARGO_PROFILE_TEST_STRIP=symbols\n' >> "$GITHUB_ENV"
+      - shell: bash
+        env:
+          LAB_PART: ${{ matrix.run.part }}
+          LAB_ARMS: ${{ matrix.run.arms }}
+        run: PY=$(command -v python3 || command -v python); "$PY" lab/mc.py
