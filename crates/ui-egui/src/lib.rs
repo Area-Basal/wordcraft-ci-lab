@@ -670,3 +670,5 @@ mod file_browser;
 mod test_harness;
 #[cfg(test)]
 mod tests;
+
+// lab: the common start of the final comparison
