@@ -44,6 +44,9 @@ jobs:
       # Test binaries without debug info, as in printing.yml: a smaller entry and faster links.
       # Panics keep their file:line; backtraces lose function names.
       dev-strip: true
+      # A pull request runs the tests of the crates its changes reach; the `full-ci` label, main and the
+      # nightly run have every test. A test that reads another crate's files declares them in its Cargo.toml.
+      select-tests: true
       cold-build: ${{ github.event_name == 'schedule' }}
 
   # The gate deletes the entry its own save replaced. When a push to main saved one during the nightly
