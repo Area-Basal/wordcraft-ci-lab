@@ -609,3 +609,5 @@ mod tests {
         assert_eq!(c.counts(), (2, 1));
     }
 }
+
+// lab 1
