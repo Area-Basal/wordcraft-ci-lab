@@ -9248,3 +9248,5 @@ mod product_names_tests;
 mod shift_delete_tests;
 #[cfg(test)]
 mod tests;
+
+// lab 1
